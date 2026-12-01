@@ -88,11 +88,41 @@ int day1_partB(int start, int size, std::vector<std::string>& movements)
 void day1()
 {
     auto fileTxt = ReadFile("./input/day1.txt");
+    
+    std::map<int, int> counters;
+    for (auto l : fileTxt)
+    {
+        int value = atoi(l.c_str());
 
-    auto partA = day1_partA(50, 100, fileTxt);
-    auto partB = day1_partB(50, 100, fileTxt);
-    std::cout << "day 1 => " << partA << "\n";
-    std::cout << "day 1_B => " << partB + partA<< "\n";
+        if (!counters.contains(value))
+        {
+            counters[value] = 0;
+        }
+        counters[value]++;
+    }
+
+    std::vector<std::pair<int, int>> sortedCounters;
+    for (auto kvp : counters)
+    {
+        sortedCounters.push_back({ kvp.first, kvp.second });
+    }
+
+    std::sort(sortedCounters.begin(), sortedCounters.end(), [](const std::pair<int, int>& a, const std::pair<int, int>& b) 
+        {
+            if (a.second < b.second) { return false; }
+            if (a.second > b.second) { return true; }
+            return a.first < b.first;
+        });
+
+    long long resultA = sortedCounters[0].first * sortedCounters[1].first * sortedCounters[2].first;
+
+    std::cout << "Day 1 => " << resultA << "\n";
+
+    long long resultB = sortedCounters[sortedCounters.size()-1].first 
+                    * sortedCounters[sortedCounters.size() - 2].first 
+                    * sortedCounters[sortedCounters.size() - 3].first;
+
+     std::cout << "Day 1_B=> " << resultB << "\n";
 }
 
 int main()
