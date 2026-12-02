@@ -226,7 +226,7 @@ constexpr auto all8Directions() {
 }
 
 constexpr auto all4Directions() {
-    return std::array<Directions, 8>{
+    return std::array<Directions, 4>{
         Directions::EAST, Directions::WEST,
         Directions::NORTH, Directions::SOUTH,
     };

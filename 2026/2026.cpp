@@ -26,65 +26,6 @@
 #include <future>
 using namespace std;
 
-int day1_partA(int start, int size, std::vector<std::string>& movements)
-{
-    int value = start;
-    int result = 0;
-
-    for (auto&& movement : movements)
-    {
-        int multiplier = 1;
-        if (movement[0] == 'L')
-        {
-            multiplier = -1;
-        }
-
-        int number = atoi(movement.substr(1).c_str());
-        number *= multiplier;
-
-        value = (value + number + size) % size;
-        if (value == 0)
-        {
-            ++result;
-        }
-    }
-    return result;
-}
-
-int day1_partB(int start, int size, std::vector<std::string>& movements)
-{
-    int value = start;
-    int result = 0;
-
-    for (auto&& movement : movements)
-    {
-        int multiplier = 1;
-        if (movement[0] == 'L')
-        {
-            multiplier = -1;
-        }
-        int number = atoi(movement.substr(1).c_str());
-
-        int totalLaps = number / size;
-        number = number - (totalLaps * size);
-
-        result += totalLaps;
-
-        number *= multiplier;
-
-        int oldValue = value;
-        value += number;
-
-        if ((value < 0 || value > size) && oldValue != 0)
-        {
-            result++;
-        }
-
-        value = ( value + size ) % size;
-    }
-    return result;
-}
-
 void day1()
 {
     auto fileTxt = ReadFile("./input/day1.txt");
@@ -125,9 +66,69 @@ void day1()
      std::cout << "Day 1_B=> " << resultB << "\n";
 }
 
+long long day2Solver(const std::string& input)
+{
+
+    char currentLetter = 'r';
+    std::map<char, int> positions = {
+        { 'r', 0 },{ 'o',1 },{ 'y',2 },{ 'g',3 },{ 'b',4 },{ 'v',5 }
+    };
+
+    long long count = 0;
+
+    for (char c :input)
+    {
+        int origin = positions[currentLetter];
+        int destiny = positions[c];
+
+        if (origin == destiny)
+        {
+            count += 6;
+        }
+        else
+        {
+            int toAdd = (destiny - origin + 6) % 6;
+            count += toAdd;
+        }
+
+        currentLetter = c;
+    }
+    return count;
+}
+
+long long day2B(const std::string& input)
+{
+    std::string newInput = input;
+
+    std::map<char, int> newScores = {
+        { 'r', 6 },{ 'o',1 },{ 'y',2 },{ 'g',3 },{ 'b',4 },{ 'v',5 }
+    };
+
+    std::sort(newInput.begin(), newInput.end(), [&newScores](const char a, const char b) {
+        
+        int scoreA = newScores[a];
+        int scoreB = newScores[b];
+        
+        return scoreA > scoreB;
+    });
+
+    return day2Solver(newInput);
+}
+
+void day2()
+{
+    auto fileTxt = ReadFile("./input/day2.txt");
+    auto solA = day2Solver(fileTxt[0]);
+    auto solB = day2B(fileTxt[0]);
+
+    std::cout << "Day 2 => " << solA << "\n";
+    std::cout << "Day 2_B => " << solB << "\n";
+}
+
 int main()
 {
     day1();
+    day2();
    /* day2();
     day3();
     day4();
