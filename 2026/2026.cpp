@@ -125,10 +125,114 @@ void day2()
     std::cout << "Day 2_B => " << solB << "\n";
 }
 
+long long day3A(const std::vector<std::string>& board)
+{
+    int width = board[0].size();
+    int height = board.size();
+
+    long long countA = 0;
+
+    for (int row = 0; row < height; ++row)
+    {
+        for (int idx0 = 0; idx0 < width; ++idx0)
+        {
+            if (board[row][idx0] == '.') { continue; }
+            for (int idx1 = idx0 + 1; idx1 < width; ++idx1)
+            {
+                if (board[row][idx1] == '.') { continue; }
+
+                int size = idx1 - idx0;
+                if (row + size >= height) { continue; }
+
+                if (board[row + size][idx0] == '#' && board[row + size][idx1] == '#')
+                {
+                    ++countA;
+                }
+            }
+        }
+    }
+
+    std::cout << "day3 => " << countA << "\n";
+    return countA;
+}
+
+long long day3GetSquares(const std::vector<std::string>& board, int width, int height, int r0, int c0)
+{
+    long long result = 0;
+
+    //if we have this type of square
+    //..P0
+    //......P1
+    //P2
+    //....P3
+
+    //we try to get the line from P0 to P1, so we only need to go from p0 to the right and down
+    //but, we need to ignore the squares wuere p0 and p1 are in the same line, because we are counting multiple times
+    //and they are the partA
+
+    for (int row = r0 + 1; row < height; ++row)
+    {
+        for (int col = c0+1; col < width; ++col)
+        {
+            if (board[row][col] == '.') { continue; }
+            if (col == c0) { continue; }
+
+            int diffRows = row - r0;
+            int diffCol = col - c0;
+
+            int rowP2 = r0 - diffCol;
+            int colP2 = c0 + diffRows;
+
+            if (rowP2 < 0 || rowP2 >= height) { continue; }
+            if (colP2 < 0 || colP2 >= width) { continue; }
+
+            if (board[rowP2][colP2] == '.') { continue; }
+
+            int rowP3 = rowP2 + diffRows;
+            int colP3 = colP2 + diffCol;
+
+            if (rowP3 < 0 || rowP3 >= height) { continue; }
+            if (colP3 < 0 || colP3 >= width) { continue; }
+
+            if (board[rowP3][colP3] == '.') { continue; }
+
+            ++result;
+        }
+    }
+    return result;
+}
+
+void day3B(const std::vector<std::string>& board, long long partA)
+{
+    int width = board[0].size();
+    int height = board.size();
+
+    long long count = partA;
+
+    for (int row = 0; row < height; ++row)
+    {
+        for (int col = 0; col < width; ++col)
+        {
+            if (board[row][col] == '.') { continue; }
+            count += day3GetSquares(board, width, height, row, col);
+        }
+    }
+
+    std::cout << "day3_B => " << count << "\n";
+}
+
+void day3()
+{
+    auto board = ReadFile("./input/day3.txt");
+    auto partA = day3A(board);
+    day3B(board, partA);
+}
+
 int main()
 {
     day1();
     day2();
+    day3();
    /* day2();
     day3();
     day4();
