@@ -228,11 +228,83 @@ void day3()
     day3B(board, partA);
 }
 
+bool day4PartACheckask(const std::string& str, int maskSize)
+{
+    std::string subStr = str.substr(0, maskSize);
+    std::string newStr = str;
+
+    for (int i = maskSize; i < str.size(); ++i)
+    {
+        int indexSubStr = i % subStr.size();
+        char c0 = subStr[indexSubStr];
+        char c1 = newStr[i];
+
+        if (c0 == c1) { continue; }
+
+        if (c0 == '?' && c1 != '?')
+        {
+            subStr[indexSubStr] = newStr[i];
+            continue;
+        }
+        if (c1 == '?' && c0 != '?')
+        {
+            newStr[i] = subStr[indexSubStr];
+            continue;
+        }
+
+        return false;
+    }
+
+    /*
+    for (int i = 0; i < str.size(); ++i)
+    {
+        int endPtr = i + maskSize;
+
+        if (endPtr >= str.size()) { continue; }//maybe return true;
+
+        char c0 = str[i];
+        char c1 = str[endPtr];
+
+        if (c0 == c1 || c0 == '?' || c1 == '?') { continue; }
+        return false;
+    }
+    */
+
+    return true;
+}
+
+int day4PartA(const std::string& str)
+{
+    for (int i = 1; i <= str.size(); ++i)
+    {
+        if (day4PartACheckask(str, i))
+        {
+            return i;
+        }
+    }
+    return str.size();
+}
+
+void day4()
+{
+    auto fileTxt = ReadFile("./input/day4.txt");
+    int countA = 0;
+    std::string txtPartB = "";
+    for (auto line : fileTxt)
+    {
+        countA += day4PartA(line);
+        txtPartB += line;
+    }
+    std::cout << "day4 => " << countA << "\n";
+    std::cout << "day4_b => " << day4PartA(txtPartB) << "\n";
+}
+
 int main()
 {
     day1();
     day2();
     day3();
+    day4();
    /* day2();
     day3();
     day4();
