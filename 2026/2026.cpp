@@ -606,12 +606,312 @@ void day5()
 
 }
 
+int day6A(const std::map<int, std::vector<int>>& nodes, std::map<int, int> countNeightbours)
+{
+    std::vector<int> nodesToInvestigate;
+
+    for (auto kvp : countNeightbours)
+    {
+        if (kvp.second <= 2)
+        {
+            nodesToInvestigate.push_back(kvp.first);
+        }
+    }
+
+    while (nodesToInvestigate.size() != 1)
+    {
+        auto id = nodesToInvestigate[0];
+        nodesToInvestigate.erase(nodesToInvestigate.begin());
+
+        auto neightbours = nodes.at(id);
+
+        for (auto n : neightbours)
+        {
+            countNeightbours[n]--;
+            if (countNeightbours[n] == 2)
+            {
+                nodesToInvestigate.push_back(n);
+            }
+        }
+    }
+    return nodesToInvestigate[0];
+}
+
+void day6ParseFile(const std::string& str, std::map<int, std::vector<int>>& nodes, std::map<int, int>& countNeightbours)
+{
+    auto fileTxt = ReadFile(str);
+    for (auto l : fileTxt)
+    {
+        auto ids = split(l, "-");
+        int id = atoi(ids[0].c_str());
+        auto neightbours = split(ids[1], ",");
+
+        for (auto n : neightbours)
+        {
+            int idNeightbour = atoi(n.c_str());
+            nodes[idNeightbour].push_back(id);
+            nodes[id].push_back(idNeightbour);
+            countNeightbours[idNeightbour]++;
+            countNeightbours[id]++;
+        }
+    }
+}
+
+std::map<int, int> day6GetRingInformation(const std::map<int, std::vector<int>>& nodes)
+{
+    std::map<int, int> result;
+   
+    std::vector<int> nodesToAnalize;
+
+    for (auto kvp : nodes)
+    {
+        if (kvp.second.size() <= 3)
+        {
+            result[kvp.first] = 0;
+        }
+
+        if (kvp.second.size() == 2)
+        {
+            nodesToAnalize.push_back(kvp.first);
+        }
+    }
+
+    std::set<int> nodesAnalyzed;
+    while (!nodesToAnalize.empty())
+    {
+        auto n = nodesToAnalize[0];
+        nodesToAnalize.erase(nodesToAnalize.begin());
+
+        if (nodesAnalyzed.contains(n)) { continue; }
+
+        nodesAnalyzed.insert(n);
+
+        for (auto neightbour : nodes.at(n))
+        {
+            if (nodesAnalyzed.contains(neightbour)) { continue; }
+            if (!result.contains(neightbour))
+            {
+                result[neightbour] = result[n] + 1;
+            }
+
+            nodesToAnalize.push_back(neightbour);
+        }
+    }
+
+    return result;
+}
+
+void day6BuildNextRow(const std::map<int, std::vector<int>>& nodes, const std::map<int, int>& rings, int startIdx, std::vector<std::vector<int>>& board, int& nextNode)
+{
+    auto neightBoursStart = nodes.at(startIdx);
+
+    auto n840 = nodes.at(840);
+    auto n883 = nodes.at(883);
+
+    int nextIdx = -1;
+    for (auto n : neightBoursStart)
+    {
+        if (board.back()[0] == n) { continue; }
+        if (rings.at(n) == 0) { nextNode = n; continue; }
+        nextIdx = n;;
+    }
+
+    std::vector<int> nextRow;
+    nextRow.push_back(startIdx);
+
+    while (nextIdx != -1)
+    {
+        nextRow.push_back(nextIdx);
+
+        if (rings.at(nextIdx) == 0) { break; }
+
+        auto neightBours = nodes.at(nextIdx);
+        int arrayIdx = nextRow.size();
+        auto topNeightbours = nodes.at(board.back()[arrayIdx]);
+
+        //    T
+        // I  N
+
+        for (auto n : neightBours)
+        {
+            if (std::find(topNeightbours.begin(), topNeightbours.end(), n) != topNeightbours.end())
+            {
+                if (std::find(board.back().begin(), board.back().end(), n) != board.back().end()) { continue; }
+                nextIdx = n;
+                break;
+            }
+        }
+    }
+
+    board.push_back(nextRow);
+
+}
+
+std::map<int, std::pair<int, int>> day6BuildCoordinates(const std::map<int, std::vector<int>>& nodes, const std::map<int, int>& rings)
+{
+    int startNode = -1;
+    for (auto kvp : nodes)
+    {
+        if (kvp.second.size() == 2)
+        {
+            startNode = kvp.first;
+            break;
+        }
+    }
+
+    std::vector<std::vector<int>> board;
+
+    //build row0
+    int nodeIdx0 = nodes.at(startNode)[0];
+
+    std::vector<int> row0;
+    row0.push_back(startNode);
+
+    while (nodeIdx0 != -1)
+    {
+        row0.push_back(nodeIdx0);
+        if (nodes.at(nodeIdx0).size() == 2) { break; }
+        auto neigthbours = nodes.at(nodeIdx0);
+        nodeIdx0 = -1;
+        for (auto n : neigthbours)
+        {
+            if (rings.at(n) != 0) { continue; }
+            if (row0[row0.size()-2] == n) { continue; }//previous one
+            nodeIdx0 = n;
+            break;
+        }
+    }
+    board.push_back(row0);
+
+    int currentIdx = nodes.at(startNode)[1];
+    while (currentIdx != -1)
+    {
+        int nextIdx = -1;;
+        day6BuildNextRow(nodes, rings, currentIdx, board, nextIdx);
+
+        currentIdx = nextIdx;
+
+        if (nodes.at(nextIdx).size() == 2)
+        {
+            break;
+        }
+    }
+
+    int idxLast = currentIdx;
+    std::vector<int> lastRow;
+    lastRow.push_back(idxLast);
+
+    if (nodes.at(idxLast)[0] != board.back()[0])
+    {
+        idxLast = nodes.at(idxLast)[0];
+    }
+    else
+    {
+        idxLast = nodes.at(idxLast)[1];
+    }
+
+    while (idxLast != -1)
+    {
+        lastRow.push_back(idxLast);
+
+        if (nodes.at(idxLast).size() == 2) { break; }
+
+        for (auto n : nodes.at(idxLast))
+        {
+            if (rings.at(n) != 0) { continue; }
+            if (lastRow[lastRow.size() - 2] == n) { continue; }//previous one
+            idxLast = n;
+            break;
+        }
+
+    }
+    board.push_back(lastRow);
+
+    std::map<int, std::pair<int, int>> result;
+
+    for (int row = 0; row < board.size(); ++row)
+    {
+        for (int col = 0; col < board[row].size(); ++col)
+        {
+            result[board[row][col]] = { row, col };
+        }
+    }
+
+    return result;
+}
+
+float day6GetDistances2(const std::map<int, std::pair<int, int>>& dist, int idx1, int idx2)
+{
+    auto p0 = dist.at(idx1);
+    auto p1 = dist.at(idx2);
+
+    int deltaX = p0.first - p1.first;
+    int deltaY = p0.second - p1.second;
+
+    return sqrt(deltaX * deltaX + deltaY * deltaY);
+
+}
+
+std::pair<float, float> day6B(const std::map<int, std::vector<int>>& nodes, const std::vector<std::pair<int, int>>& newCoordinates, int idObjective)
+{
+    auto ring = day6GetRingInformation(nodes);
+
+    auto indexes = day6BuildCoordinates(nodes, ring);
+    float d0 = day6GetDistances2(indexes, idObjective, 1); std::cout << "d0 = " << d0 << "\n";
+    float d1 = day6GetDistances2(indexes, idObjective, 2); std::cout << "d1 = " << d1 << "\n";
+    float d2 = day6GetDistances2(indexes, idObjective, 3); std::cout << "d2 = " << d2 << "\n";
+
+    float A = 2 * (newCoordinates[1].first - newCoordinates[0].first);//2*(x2-x1)
+    float B = 2 * (newCoordinates[1].second - newCoordinates[0].second);//2*(y2-y1)
+    float D = 2 * (newCoordinates[2].first - newCoordinates[1].first);//2*(x3-x2)
+    float E = 2 * (newCoordinates[2].second - newCoordinates[1].second);//2*(y3-y2)
+    float C = (d0 * d0)
+                - (d1 * d1) 
+                - (newCoordinates[0].first * newCoordinates[0].first) 
+                + (newCoordinates[1].first * newCoordinates[1].first) 
+                - (newCoordinates[0].second * newCoordinates[0].second) 
+                + (newCoordinates[1].second * newCoordinates[1].second);
+
+    float F = (d1 * d1)
+        - (d2 * d2)
+        - (newCoordinates[1].first * newCoordinates[1].first)
+        + (newCoordinates[2].first * newCoordinates[2].first)
+        - (newCoordinates[1].second * newCoordinates[1].second)
+        + (newCoordinates[2].second * newCoordinates[2].second);
+
+    float X = (C * E - F * B) / (A * E - B * D);
+    float Y = (A * F - C * D) / (A * E - B * D);
+
+    return { X, Y };
+}
+
+
+void day6()
+{
+    std::map<int, std::vector<int>> nodes;
+    std::map<int, int> countNeightbours;
+
+    day6ParseFile("./input/day6.txt", nodes, countNeightbours);
+
+    auto valueA = day6A(nodes, countNeightbours);
+
+    std::cout << "day6 =>" << valueA << "\n";
+
+    auto valueB = day6B(nodes, { { 47,30 },{ 29,59 },{ 56,35 } }, 2026);
+    //auto valueB = day6B(nodes, { { 11,20 },{ 10,22 },{ 12,20 } }, 7);
+
+    std::cout << "day6_B => " << valueB.first<< "," << valueB.second << "\n";
+
+
+}
+
+
 int main()
 {
     //day1();
     //day2();
     //day3();
     //day4();
-    day5();
-  
+    //day5();
+    day6();
 }
