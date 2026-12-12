@@ -24,6 +24,7 @@
 #include <cmath>
 #include <iterator>
 #include <future>
+#include "Day7.h"
 using namespace std;
 
 void day1()
@@ -885,7 +886,6 @@ std::pair<float, float> day6B(const std::map<int, std::vector<int>>& nodes, cons
     return { X, Y };
 }
 
-
 void day6()
 {
     std::map<int, std::vector<int>> nodes;
@@ -901,10 +901,23 @@ void day6()
     //auto valueB = day6B(nodes, { { 11,20 },{ 10,22 },{ 12,20 } }, 7);
 
     std::cout << "day6_B => " << valueB.first<< "," << valueB.second << "\n";
-
-
 }
 
+void day7()
+{
+    auto fileTxt = ReadFile("./input/day7.txt");
+
+    std::map<std::string, std::vector<DAY7::day7_node>> nodes;
+    std::map<std::string, std::pair<long long, long long>> positions;
+
+    DAY7::parseFile(fileTxt, nodes);
+
+    auto partA = DAY7::partA(nodes);
+
+    std::cout << "day7 => " << partA.first << "," << partA.second << "\n";
+
+    DAY7::GITHUB_SOLVER::partBGithub("./input/day7.txt");
+}
 
 int main()
 {
@@ -913,5 +926,6 @@ int main()
     //day3();
     //day4();
     //day5();
-    day6();
+    //day6();
+    day7();
 }

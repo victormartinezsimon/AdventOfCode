@@ -132,8 +132,11 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="2026.cpp" />
+    <ClCompile Include="Day7.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Day7.h" />
+    <ClInclude Include="matrix.hpp" />
     <ClInclude Include="utils.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
