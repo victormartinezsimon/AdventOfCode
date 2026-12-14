@@ -919,6 +919,84 @@ void day7()
     DAY7::GITHUB_SOLVER::partBGithub("./input/day7.txt");
 }
 
+std::string day8A(const std::string& fileName)
+{
+    auto fileTxt = ReadFile(fileName);
+
+    std::string seed = split(fileTxt[0], " ")[1];
+    int start = atoi(split(fileTxt[1], " ")[2].c_str());
+    int lenght = atoi(split(fileTxt[2], " ")[2].c_str());
+
+
+    std::string str = seed;
+    int currentSize = 1;
+    while (str.size() < start + lenght)
+    {
+        auto subStr = str.substr(currentSize - 1, currentSize);
+
+        std::reverse(subStr.begin(), subStr.end());
+
+        str = str + subStr;
+        ++currentSize;
+    }
+
+    auto partA = str.substr(start - 1, lenght);
+
+    std:cout << "day8 => " << partA << "\n";
+
+    return str;
+}
+
+char day8GetCharInPosition(long long position, const std::string& seed)
+{
+    int seedSize = seed.size();
+
+    if (position < seedSize)
+    {
+        return seed[position];
+    }
+
+
+
+    //position = #seed + acum + extra
+    //if we ignore extra: position = #seed + acum
+    //and acum = (I * (I+1))/2 
+    //so I^2 +I - (2*Pos - 2*#seed) = 0;
+    long long iteration = (-1 + sqrt((position - seedSize) * 8 + 1) )/ 2;
+
+    //now, as we now the iteration
+    long long acum = (iteration * (iteration + 1)) / 2;
+    long long extra = position - seedSize - acum;
+
+    //and as know this was set on iteration I
+    long long originalPosition = iteration + (iteration - extra);
+
+    return day8GetCharInPosition(originalPosition, seed);
+}
+
+void day8B(const std::string& fileName)
+{
+    auto fileTxt = ReadFile(fileName);
+
+    std::string seed = split(fileTxt[0], " ")[1];
+    long long start = atoi(split(fileTxt[1], " ")[2].c_str()) + 100000000000000;
+    int lenght = atoi(split(fileTxt[2], " ")[2].c_str());
+
+    std::string solution = "";
+    for (int i = 0; i < lenght; ++i)
+    {
+        solution += day8GetCharInPosition(start + i -1, seed);
+    }
+
+    std::cout << "day8_B => " << solution << "\n";
+}
+
+void day8()
+{
+    auto str = day8A("./input/day8.txt");
+    day8B("./input/day8.txt");
+}
+
 int main()
 {
     //day1();
@@ -927,5 +1005,6 @@ int main()
     //day4();
     //day5();
     //day6();
-    day7();
+    //day7();
+    day8();
 }
