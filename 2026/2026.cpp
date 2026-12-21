@@ -997,6 +997,339 @@ void day8()
     day8B("./input/day8.txt");
 }
 
+struct day9Node
+{
+    int row;
+    int col;
+    std::set<char> availableDirections;
+
+    bool operator>(const day9Node& other) const {
+        if (availableDirections.size() != other.availableDirections.size())
+            return availableDirections.size() > other.availableDirections.size();
+        if (row != other.row) return row > other.row;
+        return col > other.col;
+    }
+};
+
+using Day9List = std::priority_queue<day9Node, std::vector<day9Node>, std::greater<day9Node>>;
+
+std::set<char> day9GetAvailableDirections(const std::vector<std::string>& board, int row, int col)
+{
+
+    std::map<Directions, std::set<char>> validConexions =
+    {
+        { Directions::EAST,{ '.','-', 'J', '7' } },
+        { Directions::WEST,{ '.', '-', 'F', 'L' } },
+        { Directions::NORTH,{ '.','|', 'F', '7' } },
+        { Directions::SOUTH,{ '.', '|', 'J', 'L' } }
+    };
+
+
+    std::map<char, std::set<Directions>> directionsToCheck =
+    {
+        { '-',{ Directions::EAST, Directions::WEST } },
+        { '|',{ Directions::NORTH, Directions::SOUTH } },
+        { 'J',{ Directions::NORTH, Directions::WEST } },
+        { '7',{ Directions::SOUTH, Directions::WEST } },
+        { 'F',{ Directions::SOUTH, Directions::EAST } },
+        { 'L',{ Directions::NORTH, Directions::EAST } },
+    };
+
+
+    std::set<char> toReturn;
+
+    int width = board[0].size();
+    int height = board.size();
+
+    for (auto kvp : directionsToCheck)
+    {
+        char cToAdd = kvp.first;
+        auto directionsMandatory = kvp.second;
+        
+        bool valid = true;
+        for (auto dir : all4Directions())
+        {
+            auto nextPos = getNextPosition(row, col, dir);
+
+            char valueInPosition = insideField(nextPos, width, height) ? board[nextPos.first][nextPos.second] : '#';
+
+            if (directionsMandatory.contains(dir))
+            {
+                //here, in the direction, the valueInPosition should be in the list
+                valid &= (validConexions[dir].contains(valueInPosition));
+            }
+            else
+            {
+                if (valueInPosition == '.') { continue; }
+                //here, in the direction, the valueIn Position should't be in the list
+                valid &= !(validConexions[dir].contains(valueInPosition));
+            }
+        }
+
+        if (valid)
+        {
+            toReturn.insert(cToAdd);
+        }
+    }
+
+    return toReturn;
+}
+
+void day9Wave(std::vector<std::string>& board)
+{
+    int width = board[0].size();
+    int height = board.size();
+
+    Day9List nodesToInvestigate;
+    //fill
+    for (int row = 0; row < height; ++row)
+    {
+        for (int col = 0; col < width; ++col)
+        {
+            if (board[row][col] != '.') { continue; }
+
+            auto dirs = day9GetAvailableDirections(board, row, col);
+            nodesToInvestigate.push({row, col, dirs});
+        }
+    }
+
+    while (!nodesToInvestigate.empty())
+    {
+        auto node = nodesToInvestigate.top();
+        nodesToInvestigate.pop();
+
+        if (node.availableDirections.size() == 1)
+        {
+            char c = *node.availableDirections.begin();
+
+            board[node.row][node.col] = c;
+
+            for (auto dir : all4Directions())
+            {
+                auto nextPos = getNextPosition(node.row, node.col, dir);
+                if (insideField(nextPos, width, height))
+                {
+                    if (board[nextPos.first][nextPos.second] != '.') { continue; }
+                    auto dirs = day9GetAvailableDirections(board, nextPos.first, nextPos.second);
+                    nodesToInvestigate.push({ nextPos.first, nextPos.second, dirs });
+                }
+            }
+        }
+    }
+}
+
+bool day9BoardFull(const std::vector<std::string>& board)
+{
+    for (auto row : board)
+    {
+        for (auto c : row)
+        {
+            if (c == '.') 
+            { 
+                return false; 
+            }
+        }
+    }
+    return true;
+}
+
+bool day9BoardIsLoop(const std::vector<std::string>& board, int totalObstacles)
+{
+    std::set<std::pair<int, int>> visited;
+
+    std::pair<int, int> currentPosition{ 0,0 };
+
+    bool continueSearching = true;
+
+    int max = board[0].size() * board.size() -  totalObstacles;
+
+    while (continueSearching)
+    {
+        auto c = board[currentPosition.first][currentPosition.second];
+        visited.insert(currentPosition);
+
+        std::vector<Directions> newDirs;
+        switch (c)
+        {
+        case '-': newDirs.push_back(Directions::EAST); newDirs.push_back(Directions::WEST); break;
+        case '|': newDirs.push_back(Directions::NORTH); newDirs.push_back(Directions::SOUTH); break;
+        case 'J': newDirs.push_back(Directions::NORTH); newDirs.push_back(Directions::WEST); break;
+        case '7': newDirs.push_back(Directions::SOUTH); newDirs.push_back(Directions::WEST); break;
+        case 'F': newDirs.push_back(Directions::EAST); newDirs.push_back(Directions::SOUTH); break;
+        case 'L': newDirs.push_back(Directions::EAST); newDirs.push_back(Directions::NORTH); break;
+        }
+
+        bool changePosition = false;
+        for (auto dir : newDirs)
+        {
+            auto newPos = getNextPosition(currentPosition, dir);
+            if (!visited.contains(newPos))
+            {
+                currentPosition = newPos;
+                changePosition = true;
+                break;
+            }
+        }
+        if (currentPosition.first == 0 && currentPosition.second == 0)
+        {
+            break;
+        }
+
+        if (!changePosition)
+        {
+            break;
+        }
+    }
+    return visited.size() == max;
+}
+
+bool day9BRecursive(std::vector<std::string>& board, Day9List nodesToInvestigate, int width, int height, int totalObstacles, std::vector<std::string>& result)
+{
+    day9Node node;
+    while (!nodesToInvestigate.empty())
+    {
+        node = nodesToInvestigate.top();
+        nodesToInvestigate.pop();
+
+        if (board[node.row][node.col] == '.')
+        {
+            break;
+        }
+    }
+
+    if (nodesToInvestigate.empty())
+    {
+        if (day9BoardFull(board) && day9BoardIsLoop(board, totalObstacles))
+        {
+            result = board;
+            return true;
+        }
+        return false;
+    }
+
+    for (auto option : node.availableDirections)
+    {
+        board[node.row][node.col] = option;
+
+        std::vector<day9Node> newNodes;
+
+        for (auto dir : all4Directions())
+        {
+            auto newPos = getNextPosition(node.row, node.col, dir);
+            if (insideField(newPos, width, height))
+            {
+                if (board[newPos.first][newPos.second] != '.') { continue; }
+
+                auto newPosibilities = day9GetAvailableDirections(board, newPos.first, newPos.second);
+
+                if (!newPosibilities.empty())
+                {
+                    newNodes.push_back({ newPos.first, newPos.second, newPosibilities });
+                }
+            }
+        }
+
+        if (!newNodes.empty())
+        {
+            Day9List newNodesToInvestigate = nodesToInvestigate;
+            for (auto n : newNodes)
+            {
+                newNodesToInvestigate.push(n);
+            }
+            bool finded = day9BRecursive(board, newNodesToInvestigate, width, height, totalObstacles, result);
+            if (finded)
+            {
+                return true;
+            }
+        }
+        
+        else
+        {
+            bool finded = day9BRecursive(board, nodesToInvestigate, width, height, totalObstacles, result);
+            if (finded)
+            {
+                return true;
+            }
+        }
+        
+        board[node.row][node.col] = '.';
+    }
+    return false;
+}
+
+long long day9GetScoreA(const std::vector<std::string>& board)
+{
+    int width = board[0].size();
+    int height = board.size();
+
+    long long result = 0;
+
+    for (int row = 0; row < height; ++row)
+    {
+        for (int col = 0; col < width; ++col)
+        {
+            auto c = board[row][col];
+
+            auto valuePosition = (1 + row + (col * 1000));
+
+            switch (c)
+            {
+            case '|': result += valuePosition * 2; break;
+            case '-': result += valuePosition * 3; break;
+            case 'F': result += valuePosition * 5; break;
+            case '7': result += valuePosition * 7; break;
+            case 'L': result += valuePosition * 11; break;
+            case 'J': result += valuePosition * 13; break;
+            }
+        }
+    }
+    return result;
+}
+
+void day9B(std::vector<std::string>& board)
+{
+    int width = board[0].size();
+    int height = board.size();
+
+    Day9List nodesToInvestigate;
+    int totalObstacles = 0;
+    //fill
+    for (int row = 0; row < height; ++row)
+    {
+        for (int col = 0; col < width; ++col)
+        {
+            if (board[row][col] == '#') { ++totalObstacles; }
+            if (board[row][col] != '.') { continue; }
+
+            auto dirs = day9GetAvailableDirections(board, row, col);
+            if (dirs.size() < 4)
+            {
+                nodesToInvestigate.push({ row, col, dirs });
+            }
+        }
+    }
+
+    std::vector<std::string> result;
+    day9BRecursive(board, nodesToInvestigate, width, height, totalObstacles, result);
+
+    board = result;
+}
+
+
+void day9()
+{
+    auto board = ReadFile("./input/day9.txt");
+
+    day9Wave(board);
+
+    auto partA = day9GetScoreA(board);
+    std::cout << "Day 9 => " << partA << "\n";
+
+    day9B(board);
+    auto partB = day9GetScoreA(board);
+    std::cout << "Day 9_B => " << partB << "\n";
+}
+
 int main()
 {
     //day1();
@@ -1006,5 +1339,6 @@ int main()
     //day5();
     //day6();
     //day7();
-    day8();
+    //day8();
+    day9();
 }
