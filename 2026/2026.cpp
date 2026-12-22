@@ -1133,7 +1133,50 @@ bool day9BoardFull(const std::vector<std::string>& board)
     return true;
 }
 
-bool day9BoardIsLoop(const std::vector<std::string>& board, int totalObstacles)
+bool day9BoardIsLoop(const std::vector<std::string>& board, int totalObstacles, int startRow, int startCol)
+{
+    std::set<std::pair<int, int>> visited;
+
+    int max = board[0].size() * board.size() -  totalObstacles;
+
+    std::vector<std::pair<int, int>> nodesToInvestigate;
+    nodesToInvestigate.push_back({ startRow, startCol });
+
+    while (!nodesToInvestigate.empty())
+    {
+        auto node = nodesToInvestigate[0];
+        nodesToInvestigate.erase(nodesToInvestigate.begin());
+
+        auto c = board[node.first][node.second];
+        visited.insert(node);
+
+        std::vector<Directions> newDirs;
+        switch (c)
+        {
+        case '-': newDirs.push_back(Directions::EAST); newDirs.push_back(Directions::WEST); break;
+        case '|': newDirs.push_back(Directions::NORTH); newDirs.push_back(Directions::SOUTH); break;
+        case 'J': newDirs.push_back(Directions::NORTH); newDirs.push_back(Directions::WEST); break;
+        case '7': newDirs.push_back(Directions::SOUTH); newDirs.push_back(Directions::WEST); break;
+        case 'F': newDirs.push_back(Directions::EAST); newDirs.push_back(Directions::SOUTH); break;
+        case 'L': newDirs.push_back(Directions::EAST); newDirs.push_back(Directions::NORTH); break;
+        }
+
+        for (auto dir : newDirs)
+        {
+            auto newPos = getNextPosition(node, dir);
+            if (!visited.contains(newPos))
+            {
+                if (board[newPos.first][newPos.second] == '.') { return true; }
+
+                nodesToInvestigate.push_back(newPos);
+            }
+        }
+    }
+    return visited.size() == max;
+}
+
+
+bool day9BoardIsLoop_old(const std::vector<std::string>& board, int totalObstacles)
 {
     std::set<std::pair<int, int>> visited;
 
@@ -1141,7 +1184,7 @@ bool day9BoardIsLoop(const std::vector<std::string>& board, int totalObstacles)
 
     bool continueSearching = true;
 
-    int max = board[0].size() * board.size() -  totalObstacles;
+    int max = board[0].size() * board.size() - totalObstacles;
 
     while (continueSearching)
     {
@@ -1199,7 +1242,7 @@ bool day9BRecursive(std::vector<std::string>& board, Day9List nodesToInvestigate
 
     if (nodesToInvestigate.empty())
     {
-        if (day9BoardFull(board) && day9BoardIsLoop(board, totalObstacles))
+        if (day9BoardFull(board) && day9BoardIsLoop_old(board, totalObstacles))
         {
             result = board;
             return true;
@@ -1211,44 +1254,49 @@ bool day9BRecursive(std::vector<std::string>& board, Day9List nodesToInvestigate
     {
         board[node.row][node.col] = option;
 
-        std::vector<day9Node> newNodes;
+        bool loopValid = day9BoardIsLoop(board, totalObstacles, node.row, node.col);
 
-        for (auto dir : all4Directions())
+        if (loopValid)
         {
-            auto newPos = getNextPosition(node.row, node.col, dir);
-            if (insideField(newPos, width, height))
+            std::vector<day9Node> newNodes;
+
+            for (auto dir : all4Directions())
             {
-                if (board[newPos.first][newPos.second] != '.') { continue; }
-
-                auto newPosibilities = day9GetAvailableDirections(board, newPos.first, newPos.second);
-
-                if (!newPosibilities.empty())
+                auto newPos = getNextPosition(node.row, node.col, dir);
+                if (insideField(newPos, width, height))
                 {
-                    newNodes.push_back({ newPos.first, newPos.second, newPosibilities });
+                    if (board[newPos.first][newPos.second] != '.') { continue; }
+
+                    auto newPosibilities = day9GetAvailableDirections(board, newPos.first, newPos.second);
+
+                    if (!newPosibilities.empty())
+                    {
+                        newNodes.push_back({ newPos.first, newPos.second, newPosibilities });
+                    }
                 }
             }
-        }
 
-        if (!newNodes.empty())
-        {
-            Day9List newNodesToInvestigate = nodesToInvestigate;
-            for (auto n : newNodes)
+            if (!newNodes.empty())
             {
-                newNodesToInvestigate.push(n);
+                Day9List newNodesToInvestigate = nodesToInvestigate;
+                for (auto n : newNodes)
+                {
+                    newNodesToInvestigate.push(n);
+                }
+                bool finded = day9BRecursive(board, newNodesToInvestigate, width, height, totalObstacles, result);
+                if (finded)
+                {
+                    return true;
+                }
             }
-            bool finded = day9BRecursive(board, newNodesToInvestigate, width, height, totalObstacles, result);
-            if (finded)
+
+            else
             {
-                return true;
-            }
-        }
-        
-        else
-        {
-            bool finded = day9BRecursive(board, nodesToInvestigate, width, height, totalObstacles, result);
-            if (finded)
-            {
-                return true;
+                bool finded = day9BRecursive(board, nodesToInvestigate, width, height, totalObstacles, result);
+                if (finded)
+                {
+                    return true;
+                }
             }
         }
         
@@ -1315,9 +1363,9 @@ void day9B(std::vector<std::string>& board)
     board = result;
 }
 
-
 void day9()
 {
+    
     auto board = ReadFile("./input/day9.txt");
 
     day9Wave(board);
